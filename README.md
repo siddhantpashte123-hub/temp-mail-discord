@@ -57,7 +57,7 @@ The screenshot's `Privileged message content intent is missing` warning is expec
 
 ## Bluebox website (port 1112)
 
-The repository also includes a responsive white-and-blue web inbox. It talks to GrabMail through the same-origin `web.py` backend, so it does not depend on browser CORS support or expose a GrabMail credential. It supports random/custom addresses, manual inbox refresh, message reading, OTP highlights, attachments, and delete. It does **not** auto-poll.
+The repository also includes a responsive white-and-blue web inbox, with mobile-specific layouts, larger touch controls, and a custom envelope/check illustration. It talks to GrabMail through the same-origin `web.py` backend, so it does not depend on browser CORS support or expose a GrabMail credential. It supports random/custom addresses, manual inbox refresh, message reading, OTP highlights, attachments, and delete. It does **not** auto-poll. Search/social metadata includes a canonical URL, Open Graph/Twitter preview, WebApplication structured data, `robots.txt`, and `sitemap.xml`; set `PUBLIC_SITE_URL=https://your-domain.example` in `.env` and use HTTPS/domain hosting for accurate indexing and share previews.
 
 Run it directly after installing `requirements.txt` and configuring `ALLOWED_DOMAINS`:
 
