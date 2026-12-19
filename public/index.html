@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7faff"><meta name="description" content="A clean, private temporary inbox powered by GrabMail.">
+  <title>Bluebox — Temporary Mail</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <div class="page-glow"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Bluebox home"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" stroke="currentColor" stroke-width="1.8"/><path d="m4.5 7 7.5 6 7.5-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>bluebox<span class="brand-dot">.</span></span></a>
+    <nav class="top-links"><a href="#inbox">Inbox</a><a href="#privacy">Privacy</a></nav>
+    <div class="live-pill"><i></i> Service online</div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="spark">✦</span> YOUR INBOX, WITHOUT THE CLUTTER</div>
+        <h1>Get in. Get your code.<br><span>Get on with it.</span></h1>
+        <p class="hero-sub">A clean, disposable inbox for the things you need to verify — and nothing you don't.</p>
+        <div class="hero-points"><span><b>✓</b> No sign-up</span><span><b>✓</b> Ready in seconds</span><span><b>✓</b> Auto-expires in 5 days</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="float-dot d1"></div><div class="float-dot d2"></div>
+        <div class="mail-illustration"><div class="mail-shadow"></div><div class="mail-card"><div class="mail-top"><span class="mini-logo">b.</span><span class="tiny-pill">INBOX</span></div><div class="mail-line long"></div><div class="mail-line"></div><div class="mail-code"><span>YOUR CODE</span><strong>••••••</strong><i>✦</i></div><div class="mail-line short"></div><div class="mail-line"></div></div><div class="blue-orbit"></div><div class="art-check">✓</div></div>
+      </div>
+    </section>
+
+    <section class="workspace" id="inbox">
+      <div class="work-heading"><div><div class="section-kicker">YOUR TEMPORARY INBOX</div><h2>Make a little space.</h2></div><div class="privacy-chip"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.4 3 8.2 7 10 4-1.8 7-5.6 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Private by design</div></div>
+      <div class="mailbox-card">
+        <div class="mailbox-head"><div class="mailbox-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Z" stroke="currentColor" stroke-width="1.7"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="mailbox-label"><strong>Disposable address</strong><span>Use it anywhere. Keep your real inbox yours.</span></div><div class="expiration"><span class="pulse"></span> 5-day inbox</div></div>
+        <div class="address-row"><div class="address-wrap"><label class="sr-only" for="address">Email address</label><input id="address" type="text" autocomplete="off" spellcheck="false" placeholder="Your temporary email will appear here" readonly><button id="copyBtn" class="copy-btn" title="Copy address" aria-label="Copy email address"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.7"/></svg><span>Copy</span></button></div><button id="generateBtn" class="btn btn-primary"><span class="btn-icon">✦</span> New address</button></div>
+        <div class="options-row"><label class="field-label" for="prefix">Customize your address <span>(optional)</span></label><div class="custom-row"><input id="prefix" maxlength="64" placeholder="e.g. bluebird42"><span class="at-sign">@</span><select id="domain" aria-label="Email domain"><option value="grabmail.io">grabmail.io</option></select><button id="customBtn" class="btn btn-light">Use this address <span>→</span></button></div><p class="field-hint">Letters, numbers, dots, underscores and hyphens work best.</p></div>
+      </div>
+
+      <div class="inbox-panel">
+        <div class="inbox-toolbar"><div class="inbox-title"><div class="inbox-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-13Z" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 15h4l1.5 2h4l1.5-2h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><h3>Messages <span id="messageCount" class="count-badge">0</span></h3><p id="mailboxSub">Create an address to see messages here</p></div></div><button id="refreshBtn" class="btn btn-refresh" disabled><svg viewBox="0 0 24 24" fill="none"><path d="M20 11a8 8 0 0 0-14.8-3L4 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 5v5h5M4 13a8 8 0 0 0 14.8 3L20 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 19v-5h-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Check inbox</span></button></div>
+        <div id="messageList" class="message-list"><div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 64 64" fill="none"><rect x="9" y="15" width="46" height="34" rx="7" stroke="currentColor" stroke-width="2.5"/><path d="m12 20 20 16 20-16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 43h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></div><strong>Your inbox is ready when you are</strong><span>Generate an address, then check for new messages.</span></div></div>
+        <div id="statusLine" class="status-line" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="privacy" class="privacy-note"><div class="note-icon">i</div><div><strong>A quick privacy note</strong><p>These keyless mailboxes are accessible to anyone who knows the exact address. Avoid using them for passwords, banking, or sensitive accounts.</p></div><a href="https://grabmail.io" target="_blank" rel="noreferrer">About GrabMail <span>↗</span></a></section>
+    <footer class="footer"><a class="brand brand-small" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" stroke="currentColor" stroke-width="1.8"/><path d="m4.5 7 7.5 6 7.5-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>bluebox<span class="brand-dot">.</span></span></a><span>Simple, temporary email. Powered by GrabMail.</span><span>© 2026 Bluebox</span></footer>
+  </main>
+
+  <div id="messageModal" class="modal" hidden><div class="modal-backdrop" data-close></div><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalSubject"><div class="modal-head"><div class="modal-icon">✉</div><button id="closeModal" class="icon-button" aria-label="Close message">×</button></div><div class="modal-meta"><span id="modalFrom"></span><span id="modalDate"></span></div><h2 id="modalSubject">Message</h2><div id="otpBanner" class="otp-banner" hidden></div><div id="modalBody" class="modal-body"></div><div id="attachmentList" class="attachment-list"></div><div class="modal-actions"><button id="deleteBtn" class="btn btn-delete">Delete message</button><button id="doneBtn" class="btn btn-primary">Done</button></div></section></div>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>
