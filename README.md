@@ -1,4 +1,4 @@
-# GrabMail Temporary Mail Discord Bot
+# GrabMail Temporary Mail Discord Bot + Bluebox Web App
 
 A private, interaction-driven temporary-mail bot built with Python 3.10+, `discord.py` 2.x, and `aiohttp`. It uses GrabMail's keyless API and has no background polling. **Commands work in servers, bot DMs, and (when enabled in the Developer Portal) user-install contexts; responses remain ephemeral/private.** The inbox uses a cleaner card-style embed, unread markers, relative timestamps, and quick action controls.
 
@@ -54,6 +54,26 @@ pm2 logs temp-mail-discord
 PM2's Windows behavior differs from its Linux systemd integration. For start-at-boot on Windows, create a Task Scheduler task at user logon that runs `pm2 resurrect` with the bot directory as the working directory. Keep `.env` in this folder.
 
 The screenshot's `Privileged message content intent is missing` warning is expected for a slash-command-only bot; we intentionally avoid privileged intents, and slash commands do not require message-content intent. `Connection reset` is a gateway/network disconnect, not a PM2 configuration error; discord.py normally reconnects, while PM2 restarts only if the Python process exits. Check `pm2 logs temp-mail-discord` for the actual traceback if it keeps exiting.
+
+## Bluebox website (port 1112)
+
+The repository also includes a responsive white-and-blue web inbox. It talks to GrabMail through the same-origin `web.py` backend, so it does not depend on browser CORS support or expose a GrabMail credential. It supports random/custom addresses, manual inbox refresh, message reading, OTP highlights, attachments, and delete. It does **not** auto-poll.
+
+Run it directly after installing `requirements.txt` and configuring `ALLOWED_DOMAINS`:
+
+```bash
+WEB_PORT=1112 .venv/bin/python web.py
+```
+
+Then open `http://YOUR_SERVER_IP:1112` (allow TCP port 1112 in the VPS firewall/security group). Or run both the Discord bot and website under PM2:
+
+```bash
+pm2 startOrRestart ecosystem.config.cjs --update-env
+pm2 save
+pm2 status
+```
+
+PM2 manages them separately as `temp-mail-discord` and `temp-mail-web`; web logs are available with `pm2 logs temp-mail-web`. The website is unauthenticated, and GrabMail mailboxes are keyless: anyone who knows the exact address can read that inbox. Do not use it for sensitive accounts, and do not expose port 1112 publicly unless you accept that risk (use a firewall/reverse-proxy/access control for a private deployment). The web backend manually checks inboxes only and caps itself at 700 API requests per UTC day with global request pacing; this is a per-web-process guard, not a shared quota with the separate Discord bot.
 
 ## Manual installation
 
