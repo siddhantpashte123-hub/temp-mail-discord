@@ -1,6 +1,6 @@
 # GrabMail Temporary Mail Discord Bot
 
-A private, interaction-driven temporary-mail bot built with Python 3.10+, `discord.py` 2.x, and `aiohttp`. It uses GrabMail's keyless API and has no background polling. **Every command and control response is ephemeral.**
+A private, interaction-driven temporary-mail bot built with Python 3.10+, `discord.py` 2.x, and `aiohttp`. It uses GrabMail's keyless API and has no background polling. **Commands work in servers, bot DMs, and (when enabled in the Developer Portal) user-install contexts; responses remain ephemeral/private.** The inbox uses a cleaner card-style embed, unread markers, relative timestamps, and quick action controls.
 
 ## Quick start on a VPS (one command)
 
@@ -19,7 +19,7 @@ On first run the script creates a Python virtual environment, installs dependenc
 1. Install Python 3.10 or newer and Git.
 2. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application and add a Bot.
 3. Under **Bot**, enable no privileged gateway intents; this bot uses only `discord.Intents.default()`.
-4. Under **OAuth2 → URL Generator**, select `bot` and `applications.commands`; invite it with permissions to use application commands and send embeds.
+4. Under **Installation**, enable both **Guild Install** and **User Install** contexts, and allow `applications.commands` for both. Under **OAuth2 → URL Generator**, select `bot` and `applications.commands`; invite it with permissions to use application commands and send embeds. Once invited, use `/tempmail` in a server or open the bot's DM and use `/tempmail` there. If user-install commands are not needed, DM commands still work in a DM with the installed bot; user installation additionally exposes commands in other supported contexts.
 5. Install and configure:
 
    ```bash
