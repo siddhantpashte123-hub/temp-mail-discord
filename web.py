@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import html
+import json
 import logging
 import os
 import re
@@ -121,9 +123,33 @@ async def message(request: web.Request):
 async def health(request: web.Request):
     return web.json_response({"status":"ok"})
 
-async def index(request: web.Request):
-    return web.FileResponse(STATIC/"index.html")
+def public_base(request: web.Request) -> str:
+    configured=os.getenv("PUBLIC_SITE_URL", "").strip().rstrip("/")
+    if configured.startswith(("https://", "http://")):
+        return configured
+    return f"{request.scheme}://{request.host}".rstrip("/")
 
+async def index(request: web.Request):
+    base=public_base(request)
+    page=(STATIC/"index.html").read_text(encoding="utf-8")
+    page=page.replace("{{CANONICAL_URL}}",html.escape(base+"/",quote=True))
+    page=page.replace("{{OG_IMAGE_URL}}",html.escape(base+"/assets/bluebox-hero.jpg",quote=True))
+    page=page.replace("{{SITE_URL_JSON}}",json.dumps(base+"/",ensure_ascii=False).replace("</","<\\/"))
+    return web.Response(text=page,content_type="text/html",charset="utf-8")
+
+async def robots(request: web.Request):
+    base=public_base(request)
+    body=f"""User-agent: *
+Allow: /
+Sitemap: {base}/sitemap.xml
+"""
+    return web.Response(text=body,content_type="text/plain")
+
+async def sitemap(request: web.Request):
+    loc=html.escape(public_base(request)+"/",quote=True)
+    body=f'''<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{loc}</loc><changefreq>weekly</changefreq></url></urlset>'''
+    return web.Response(text=body,content_type="application/xml",charset="utf-8")
 
 def create_app():
     app=web.Application(client_max_size=64*1024)
@@ -131,6 +157,8 @@ def create_app():
     app.on_startup.append(client.start)
     app.on_cleanup.append(client.stop)
     app.router.add_get("/",index)
+    app.router.add_get("/robots.txt",robots)
+    app.router.add_get("/sitemap.xml",sitemap)
     app.router.add_get("/health",health)
     app.router.add_get("/api/config",config)
     app.router.add_get("/api/mailbox",mailbox)

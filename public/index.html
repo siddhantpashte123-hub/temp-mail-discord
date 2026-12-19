@@ -1,12 +1,23 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7faff"><meta name="description" content="A clean, private temporary inbox powered by GrabMail.">
-  <title>Bluebox — Temporary Mail</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7faff"><meta name="color-scheme" content="light">
+  <meta name="description" content="Create a free temporary email address and check your inbox instantly. No sign-up, clean mobile-friendly interface, and messages automatically expire after five days.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="application-name" content="Bluebox Temporary Mail">
+  <meta property="og:type" content="website"><meta property="og:site_name" content="Bluebox">
+  <meta property="og:title" content="Bluebox — Free Temporary Email Inbox">
+  <meta property="og:description" content="Get a temporary email address in seconds. Check verification mail in a clean, mobile-friendly inbox.">
+  <meta property="og:url" content="{{CANONICAL_URL}}"><meta property="og:image" content="{{OG_IMAGE_URL}}"><meta property="og:image:alt" content="Bluebox temporary email inbox illustration">
+  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Bluebox — Free Temporary Email Inbox"><meta name="twitter:description" content="Create a temporary email in seconds. No sign-up, instant inbox, five-day retention."><meta name="twitter:image" content="{{OG_IMAGE_URL}}">
+  <link rel="canonical" href="{{CANONICAL_URL}}"><link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <title>Free Temporary Email Inbox — Bluebox</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="image" href="/assets/bluebox-hero.jpg" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/style.css?v=3">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Bluebox Temporary Mail","url":"{{SITE_URL_JSON}}","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","description":"Create a temporary email address and check verification messages online. Messages expire after five days."}</script>
 </head>
 <body>
   <div class="page-glow"></div>
@@ -24,10 +35,7 @@
         <p class="hero-sub">A clean, disposable inbox for the things you need to verify — and nothing you don't.</p>
         <div class="hero-points"><span><b>✓</b> No sign-up</span><span><b>✓</b> Ready in seconds</span><span><b>✓</b> Auto-expires in 5 days</span></div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="float-dot d1"></div><div class="float-dot d2"></div>
-        <div class="mail-illustration"><div class="mail-shadow"></div><div class="mail-card"><div class="mail-top"><span class="mini-logo">b.</span><span class="tiny-pill">INBOX</span></div><div class="mail-line long"></div><div class="mail-line"></div><div class="mail-code"><span>YOUR CODE</span><strong>••••••</strong><i>✦</i></div><div class="mail-line short"></div><div class="mail-line"></div></div><div class="blue-orbit"></div><div class="art-check">✓</div></div>
-      </div>
+      <div class="hero-art"><img src="/assets/bluebox-hero.jpg" width="900" height="600" alt="A blue-and-white envelope with a verification check, representing a secure temporary inbox" fetchpriority="high" decoding="async"></div>
     </section>
 
     <section class="workspace" id="inbox">
