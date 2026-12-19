@@ -148,16 +148,28 @@ def random_email(domain): return "".join(random.choices(string.ascii_lowercase+s
 def message_text(m): return f"{m.get('subject') or '(no subject)'}\nFrom: {m.get('from') or 'Unknown'}\nID: `{str(m.get('id',''))[:100]}`"
 def inbox_embed(address, data):
     msgs=data.get("messages") or []
-    e=discord.Embed(title="📬 Inbox", description=f"Mailbox: `{address}`", color=0x5865F2)
+    count=data.get("count",len(msgs))
+    e=discord.Embed(
+        title="✉️  Your Inbox",
+        description=f"**Mailbox**\n```\n{address}\n```\n**{count}** message{'s' if count != 1 else ''} found · select a message below to open it.",
+        color=0x5865F2 if msgs else 0x2B2D31,
+        timestamp=datetime.now(timezone.utc),
+    )
     if not msgs:
-        e.description += "\n\nNo messages yet."
-        if data.get("alias"): e.add_field(name="Stealth alias", value=f"`{str(data['alias'])[:200]}`", inline=False)
+        e.add_field(name="It's quiet in here",value="No mail has arrived yet. Use **Refresh** in a moment to check again.",inline=False)
+        if data.get("alias"):
+            e.add_field(name="Privacy alias",value=f"`{str(data['alias'])[:200]}`",inline=False)
     else:
-        for m in msgs[:5]:
+        for index,m in enumerate(msgs[:5],1):
             try: ts=int(datetime.fromisoformat(str(m.get("date","")).replace("Z","+00:00")).timestamp())
             except Exception: ts=0
-            sender=str(m.get("from") or "Unknown")[:160]
-            e.add_field(name=("🔵 " if not m.get("seen",False) else "✉️ ")+str(m.get("subject") or "(no subject)")[:230], value=f"**Sender:** {sender}\n**Date:** <t:{ts}:f> · <t:{ts}:R>\n📎 {len(m.get('attachments') or [])} · ID: `{str(m.get('id',''))[:80]}`", inline=False)
+            sender=str(m.get("from") or "Unknown")[:140]
+            subject=str(m.get("subject") or "(no subject)")[:180]
+            badge="🔵 **NEW**" if not m.get("seen",False) else "✉️ **MAIL**"
+            date=f"<t:{ts}:R>" if ts else "Date unavailable"
+            attachments=len(m.get("attachments") or [])
+            e.add_field(name=f"{badge}  {subject}",value=f"👤 {sender}\n🕒 {date}　·　📎 {attachments}　·　`{str(m.get('id',''))[:54]}`",inline=False)
+    e.set_footer(text="GRABMAIL  ·  Messages auto-delete after 5 days",icon_url="https://grabmail.io/favicon.ico")
     return e
 
 def otp_codes(subject, body):
@@ -234,7 +246,9 @@ class MessageSelect(discord.ui.Select):
         await interaction.response.defer(ephemeral=True,thinking=True)
         try:
             data=await api.message(self.view.address,self.ids[self.values[0]])
-            await interaction.followup.send(embed=message_embed(data),view=ReadView(interaction.user.id,self.view.address,self.ids[self.values[0]]),ephemeral=True)
+            read_view=ReadView(interaction.user.id,self.view.address,self.ids[self.values[0]])
+            sent=await interaction.followup.send(embed=message_embed(data),view=read_view,ephemeral=True,wait=True)
+            read_view.message=sent
         except GrabMailError as ex: await api_error(interaction,ex)
 
 class InboxView(SafeView):
@@ -277,7 +291,10 @@ class CustomEmailModal(discord.ui.Modal,title="Custom / Switch mailbox"):
             await interaction.response.defer(ephemeral=True,thinking=True)
             data=await api.mailbox(address);self.dashboard.data=data
             if self.dashboard.message:
-                await self.dashboard.message.edit(embed=dashboard_embed(address),view=DashboardView(interaction.user.id,address,data))
+                updated=DashboardView(interaction.user.id,address,data)
+                updated.message=self.dashboard.message
+                await self.dashboard.message.edit(embed=dashboard_embed(address,data),view=updated)
+                self.dashboard=updated
             await interaction.followup.send("Mailbox switched successfully.",ephemeral=True)
         except GrabMailError as ex:await api_error(interaction,ex)
 
@@ -294,7 +311,25 @@ class ReadMessageModal(discord.ui.Modal,title="Read message by ID"):
             await interaction.followup.send(embed=message_embed(data),view=ReadView(interaction.user.id,address,mid),ephemeral=True)
         except GrabMailError as ex:await api_error(interaction,ex)
 
-def dashboard_embed(address):return discord.Embed(title="📮 Temporary Mail Dashboard",description=f"Active email\n```\n{address}\n```\nDomain: `{address.rsplit('@',1)[1]}`\nMessages auto-delete after 5 days.",color=0x5865F2)
+def dashboard_embed(address, data=None):
+    data=data or {}
+    count=data.get("count",len(data.get("messages") or []))
+    embed=discord.Embed(
+        title="📮  TEMP MAIL",
+        description=(
+            "Your private, disposable inbox is ready.\n\n"
+            "**ACTIVE ADDRESS**\n"
+            f"```\n{address}\n```\n"
+            f"🌐  `{address.rsplit('@',1)[1]}`　　📨  **{count}** message{'s' if count != 1 else ''}\n\n"
+            "Use the controls below to refresh, switch addresses, or open a message."
+        ),
+        color=0x5865F2,
+        timestamp=datetime.now(timezone.utc),
+    )
+    embed.set_author(name="GRABMAIL  /  TEMPORARY MAIL")
+    embed.add_field(name="⏳  Retention",value="Messages automatically expire after **5 days**.",inline=False)
+    embed.set_footer(text="Private Discord response · Never use for sensitive accounts")
+    return embed
 
 class DashboardView(SafeView):
     def __init__(self,owner_id,address,data=None):
@@ -306,12 +341,13 @@ class DashboardView(SafeView):
         await interaction.response.defer()
         try:
             self.data=await api.mailbox(self.address);view=DashboardView(self.owner_id,self.address,self.data);view.message=interaction.message
-            await interaction.edit_original_response(embed=dashboard_embed(self.address),view=view)
+            await interaction.edit_original_response(embed=dashboard_embed(self.address,self.data),view=view)
         except GrabMailError as ex:await api_error(interaction,ex)
     @discord.ui.button(label="New Random",emoji="🎲",style=discord.ButtonStyle.secondary,row=1)
     async def random(self,interaction,button):
         await interaction.response.defer();self.address=random_email(self.domain);self.data={}
-        await interaction.edit_original_response(embed=dashboard_embed(self.address),view=DashboardView(self.owner_id,self.address))
+        view=DashboardView(self.owner_id,self.address);view.message=interaction.message
+        await interaction.edit_original_response(embed=dashboard_embed(self.address),view=view)
     @discord.ui.button(label="Custom / Switch",emoji="✏️",style=discord.ButtonStyle.secondary,row=1)
     async def custom(self,interaction,button):await interaction.response.send_modal(CustomEmailModal(self))
     @discord.ui.button(label="Read by ID",emoji="📖",style=discord.ButtonStyle.secondary,row=1)
@@ -350,6 +386,8 @@ class TempMailBot(commands.Bot):
         guild=os.getenv("SYNC_GUILD_ID","").strip()
         if guild:
             obj=discord.Object(id=int(guild));self.tree.copy_global_to(guild=obj);await self.tree.sync(guild=obj)
+            # Keep global commands synced too so DM usage works while developing in a guild.
+            await self.tree.sync()
         else:await self.tree.sync()
     async def close(self):await api.close();await super().close()
 
@@ -357,6 +395,8 @@ bot=TempMailBot()
 
 def install_commands():
     @bot.tree.command(name="tempmail",description="Open an interactive temporary mailbox dashboard")
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.describe(email_or_prefix="Existing address or local-part prefix",domain="Mailbox domain")
     async def tempmail(interaction:discord.Interaction,email_or_prefix:str|None=None,domain:str|None=None):
         if w:=cooldown.check(interaction.user.id):return await interaction.response.send_message(f"Please wait {w:.1f}s.",ephemeral=True)
@@ -371,6 +411,8 @@ def install_commands():
     register_domain_autocomplete(tempmail)
 
     @bot.tree.command(name="newmail",description="Generate a temporary email address")
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.describe(custom_prefix="Optional custom local-part",domain="Mailbox domain")
     async def newmail(interaction:discord.Interaction,custom_prefix:str|None=None,domain:str|None=None):
         if w:=cooldown.check(interaction.user.id):return await interaction.response.send_message(f"Please wait {w:.1f}s.",ephemeral=True)
@@ -378,11 +420,15 @@ def install_commands():
             selected=domain or DOMAINS[0]
             if selected not in DOMAINS:raise InvalidAddressError("Choose an enabled domain.")
             address=(clean_prefix(custom_prefix)+"@"+selected) if custom_prefix else random_email(selected)
-            await interaction.response.send_message(embed=new_embed(address,"Custom" if custom_prefix else "Random"),view=NewMailView(interaction.user.id,address),ephemeral=True)
+            view=NewMailView(interaction.user.id,address)
+            await interaction.response.send_message(embed=new_embed(address,"Custom" if custom_prefix else "Random"),view=view,ephemeral=True)
+            view.message=await interaction.original_response()
         except GrabMailError as ex:await api_error(interaction,ex)
     register_domain_autocomplete(newmail)
 
     @bot.tree.command(name="inbox",description="View a temporary mailbox")
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.allowed_installs(guilds=True, users=True)
     async def inbox(interaction:discord.Interaction,email:str):
         if w:=cooldown.check(interaction.user.id):return await interaction.response.send_message(f"Please wait {w:.1f}s.",ephemeral=True)
         try:
@@ -392,6 +438,8 @@ def install_commands():
         except GrabMailError as ex:await api_error(interaction,ex)
 
     @bot.tree.command(name="read",description="Read a message by ID")
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.allowed_installs(guilds=True, users=True)
     async def read(interaction:discord.Interaction,email:str,message_id:str):
         if w:=cooldown.check(interaction.user.id):return await interaction.response.send_message(f"Please wait {w:.1f}s.",ephemeral=True)
         try:
