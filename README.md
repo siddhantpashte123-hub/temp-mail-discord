@@ -10,9 +10,50 @@ Clone the repository, enter its directory, and run the installer/launcher:
 git clone https://github.com/siddhantpashte123-hub/temp-mail-discord.git && cd temp-mail-discord && chmod +x start.sh && ./start.sh
 ```
 
-On first run the script creates a Python virtual environment, installs dependencies, prompts for the bot token with hidden input, saves it to `.env` with restrictive file permissions, then starts the bot. Later runs reuse `.env` and start directly. Keep the process in `tmux`/`screen` for a persistent VPS session, or configure a systemd service. Do not share `.env` or expose it in logs.
+On first run the script creates a Python virtual environment, installs dependencies, prompts for the bot token with hidden input, saves it to `.env` with restrictive file permissions, then starts the bot. Later runs reuse `.env` and start directly. For PM2 management and restart-on-crash, use the PM2 section below. Do not share `.env` or expose it in logs.
 
 > The current repository URL is used above; if you fork or rename it, substitute your clone URL.
+
+## Keep it running with PM2
+
+PM2 can supervise this Python bot, restart it if the process exits, and retain logs. The ecosystem file uses the project virtual environment on both Linux/macOS and Windows.
+
+### Linux VPS (recommended)
+
+From the project directory:
+
+```bash
+chmod +x start-pm2.sh && ./start-pm2.sh
+```
+
+This installs Python dependencies, securely prompts for the bot token if `.env` is missing, installs PM2 through npm if needed, starts the bot, and saves the PM2 process list. Inspect/manage it with:
+
+```bash
+pm2 status
+pm2 logs temp-mail-discord
+pm2 restart temp-mail-discord
+pm2 stop temp-mail-discord
+```
+
+For reboot persistence on Linux, run the `pm2 startup` command printed by the script (as root, it prints a systemd-specific command), then run `pm2 save`. This config deliberately uses **one** bot process; do not run multiple PM2 instances because they would duplicate polling/API usage.
+
+### Windows
+
+Install Node.js and Python 3.10+, open PowerShell in the bot directory, and run:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm install --global pm2
+pm2 start ecosystem.config.cjs
+pm2 save
+pm2 status
+pm2 logs temp-mail-discord
+```
+
+PM2's Windows behavior differs from its Linux systemd integration. For start-at-boot on Windows, create a Task Scheduler task at user logon that runs `pm2 resurrect` with the bot directory as the working directory. Keep `.env` in this folder.
+
+The screenshot's `Privileged message content intent is missing` warning is expected for a slash-command-only bot; we intentionally avoid privileged intents, and slash commands do not require message-content intent. `Connection reset` is a gateway/network disconnect, not a PM2 configuration error; discord.py normally reconnects, while PM2 restarts only if the Python process exits. Check `pm2 logs temp-mail-discord` for the actual traceback if it keeps exiting.
 
 ## Manual installation
 
