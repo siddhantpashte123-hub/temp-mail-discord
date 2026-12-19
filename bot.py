@@ -104,6 +104,78 @@ class MailAPI:
     async def message(self, address, mid): return await self.request("GET", "message/"+quote(mid, safe="")+"?"+urlencode({"mailbox":address}), address)
     async def delete(self, address, mid): return await self.request("DELETE", "message/"+quote(mid, safe="")+"?"+urlencode({"mailbox":address}), address)
 
+class AlertManager:
+    """Opt-in mailbox watcher, globally paced to stay well below the daily API cap."""
+    POLL_SECONDS = 90
+    DAILY_BUDGET = 900
+
+    def __init__(self):
+        self.watchers: dict[str, dict[int, set[str]]] = {}
+        self.ready: set[tuple[str, int]] = set()
+        self.cursor = 0
+        self.day = datetime.now(timezone.utc).date()
+        self.used_today = 0
+
+    def watch(self, owner_id: int, address: str, message_ids: set[str]):
+        key = address.lower()
+        self.watchers.setdefault(key, {})[owner_id] = set(message_ids)
+        self.ready.add((key, owner_id))
+
+    def unwatch(self, owner_id: int, address: str):
+        key = address.lower()
+        owners = self.watchers.get(key)
+        if owners:
+            owners.pop(owner_id, None)
+            self.ready.discard((key, owner_id))
+            if not owners:
+                self.watchers.pop(key, None)
+
+    def is_watching(self, owner_id: int, address: str) -> bool:
+        return owner_id in self.watchers.get(address.lower(), {})
+
+    async def poll_once(self, client):
+        today = datetime.now(timezone.utc).date()
+        if today != self.day:
+            self.day, self.used_today = today, 0
+        if not self.watchers or self.used_today >= self.DAILY_BUDGET:
+            return
+        keys = list(self.watchers)
+        self.cursor %= len(keys)
+        address = keys[self.cursor]
+        self.cursor += 1
+        owners = self.watchers.get(address, {})
+        if not owners:
+            return
+        self.used_today += 1
+        try:
+            result = await api.mailbox(address)
+        except GrabMailError as exc:
+            if isinstance(exc, RateLimitError) and exc.daily:
+                self.used_today = self.DAILY_BUDGET
+            log.info("DM alert check failed (%s)", type(exc).__name__)
+            return
+        messages = result.get("messages") or []
+        current = {str(m.get("id", "")) for m in messages if m.get("id") is not None}
+        for owner_id, known in list(owners.items()):
+            if (address, owner_id) not in self.ready:
+                owners[owner_id] = current
+                self.ready.add((address, owner_id))
+                continue
+            arrived = [m for m in messages if str(m.get("id", "")) not in known]
+            owners[owner_id].update(current)
+            for mail in arrived[:5]:
+                try:
+                    user = client.get_user(owner_id) or await client.fetch_user(owner_id)
+                    embed = discord.Embed(title="📩 New mail", description=f"**{str(mail.get('subject') or '(no subject)')[:180]}**\nFrom: {str(mail.get('from') or 'Unknown')[:180]}\nTo: `{address}`", color=0x5865F2)
+                    embed.set_footer(text="Private mail alert · Messages expire after 5 days")
+                    await user.send(embed=embed)
+                except (discord.Forbidden, discord.HTTPException):
+                    log.info("Could not DM user %s; disabling alert", owner_id)
+                    self.unwatch(owner_id, address)
+
+
+alerts = AlertManager()
+
 class TextParser(HTMLParser):
     DROP = {"script", "style", "head", "title", "noscript", "svg"}
     BLOCK = {"p", "div", "br", "li", "tr", "td", "th", "h1", "h2", "h3", "h4", "section", "article"}
@@ -251,11 +323,43 @@ class MessageSelect(discord.ui.Select):
             read_view.message=sent
         except GrabMailError as ex: await api_error(interaction,ex)
 
+class AlertToggle(discord.ui.Button):
+    def __init__(self, address, row=2):
+        self.address = address
+        super().__init__(label="DM alerts", emoji="🔔", style=discord.ButtonStyle.secondary, row=row)
+
+    async def callback(self, interaction: discord.Interaction):
+        owner = interaction.user.id
+        if alerts.is_watching(owner, self.address):
+            alerts.unwatch(owner, self.address)
+            self.label, self.emoji, self.style = "DM alerts off", "🔕", discord.ButtonStyle.secondary
+        else:
+            await interaction.response.defer()
+            try:
+                data = await api.mailbox(self.address)
+                ids = {str(m.get("id")) for m in data.get("messages", []) if m.get("id") is not None}
+                alerts.watch(owner, self.address, ids)
+                self.label, self.emoji, self.style = "DM alerts on", "🔔", discord.ButtonStyle.success
+                await interaction.edit_original_response(view=self.view)
+                await interaction.followup.send("🔔 Mail alerts enabled. New messages will be sent to your DMs. Checks run about every 90 seconds while the bot is online.", ephemeral=True)
+                return
+            except GrabMailError as exc:
+                await api_error(interaction, exc)
+                return
+        if not interaction.response.is_done():
+            await interaction.response.defer()
+        await interaction.edit_original_response(view=self.view)
+        await interaction.followup.send("DM mail alerts disabled." if not alerts.is_watching(owner, self.address) else "DM mail alerts enabled.", ephemeral=True)
+
+
 class InboxView(SafeView):
     def __init__(self,owner_id,address,data):
         super().__init__(owner_id); self.address=address; self.data=data
         msgs=(data.get("messages") or [])[:5]
         if msgs:self.add_item(MessageSelect(msgs))
+        alert_button=AlertToggle(address)
+        if alerts.is_watching(owner_id,address): alert_button.label,alert_button.emoji,alert_button.style="DM alerts on","🔔",discord.ButtonStyle.success
+        self.add_item(alert_button)
     @discord.ui.button(label="Refresh",emoji="🔄",style=discord.ButtonStyle.primary,row=1)
     async def refresh(self,interaction,button):
         await interaction.response.defer()
@@ -315,20 +419,11 @@ def dashboard_embed(address, data=None):
     data=data or {}
     count=data.get("count",len(data.get("messages") or []))
     embed=discord.Embed(
-        title="📮  TEMP MAIL",
-        description=(
-            "Your private, disposable inbox is ready.\n\n"
-            "**ACTIVE ADDRESS**\n"
-            f"```\n{address}\n```\n"
-            f"🌐  `{address.rsplit('@',1)[1]}`　　📨  **{count}** message{'s' if count != 1 else ''}\n\n"
-            "Use the controls below to refresh, switch addresses, or open a message."
-        ),
+        title="📮 Temporary mailbox",
+        description=f"```\n{address}\n```\n**{count}** message{'s' if count != 1 else ''} · `{address.rsplit('@',1)[1]}`",
         color=0x5865F2,
-        timestamp=datetime.now(timezone.utc),
     )
-    embed.set_author(name="GRABMAIL  /  TEMPORARY MAIL")
-    embed.add_field(name="⏳  Retention",value="Messages automatically expire after **5 days**.",inline=False)
-    embed.set_footer(text="Private Discord response · Never use for sensitive accounts")
+    embed.set_footer(text="Auto-deletes after 5 days · Select a message below to read")
     return embed
 
 class DashboardView(SafeView):
@@ -336,6 +431,9 @@ class DashboardView(SafeView):
         super().__init__(owner_id);self.address=address;self.domain=address.rsplit("@",1)[1];self.data=data or {}
         msgs=(self.data.get("messages") or [])[:5]
         if msgs:self.add_item(MessageSelect(msgs))
+        alert_button=AlertToggle(address)
+        if alerts.is_watching(owner_id,address): alert_button.label,alert_button.emoji,alert_button.style="DM alerts on","🔔",discord.ButtonStyle.success
+        self.add_item(alert_button)
     @discord.ui.button(label="Check Inbox",emoji="🔄",style=discord.ButtonStyle.primary,row=1)
     async def check(self,interaction,button):
         await interaction.response.defer()
@@ -354,7 +452,10 @@ class DashboardView(SafeView):
     async def readid(self,interaction,button):await interaction.response.send_modal(ReadMessageModal(self.address))
 
 class NewMailView(SafeView):
-    def __init__(self,owner_id,address):super().__init__(owner_id);self.address=address;self.domain=address.rsplit("@",1)[1]
+    def __init__(self,owner_id,address):
+        super().__init__(owner_id);self.address=address;self.domain=address.rsplit("@",1)[1]
+        self.alert_toggle=AlertToggle(address,row=1)
+        self.add_item(self.alert_toggle)
     @discord.ui.button(label="Check Inbox",emoji="🔄",style=discord.ButtonStyle.primary)
     async def check(self,interaction,button):
         await interaction.response.defer(ephemeral=True,thinking=True)
@@ -365,6 +466,8 @@ class NewMailView(SafeView):
     @discord.ui.button(label="Generate New",emoji="🎲",style=discord.ButtonStyle.secondary)
     async def new(self,interaction,button):
         await interaction.response.defer();self.address=random_email(self.domain)
+        self.alert_toggle.address=self.address
+        self.alert_toggle.label,self.alert_toggle.emoji,self.alert_toggle.style="DM alerts","🔔",discord.ButtonStyle.secondary
         await interaction.edit_original_response(embed=new_embed(self.address,"Random"),view=self)
 
 def new_embed(address,kind):
@@ -380,16 +483,30 @@ def register_domain_autocomplete(command):
     command.autocomplete("domain")(autocomplete)
 
 class TempMailBot(commands.Bot):
-    def __init__(self):super().__init__(command_prefix="!",intents=discord.Intents.default())
+    def __init__(self):
+        super().__init__(command_prefix="!",intents=discord.Intents.default())
+        self.alert_task=None
     async def setup_hook(self):
         await api.open()
+        self.alert_task=asyncio.create_task(self._alert_loop(),name="mail-dm-alerts")
         guild=os.getenv("SYNC_GUILD_ID","").strip()
         if guild:
             obj=discord.Object(id=int(guild));self.tree.copy_global_to(guild=obj);await self.tree.sync(guild=obj)
             # Keep global commands synced too so DM usage works while developing in a guild.
             await self.tree.sync()
         else:await self.tree.sync()
-    async def close(self):await api.close();await super().close()
+    async def _alert_loop(self):
+        while not self.is_closed():
+            await asyncio.sleep(AlertManager.POLL_SECONDS)
+            try: await alerts.poll_once(self)
+            except Exception: log.exception("Unexpected error in DM alert monitor")
+    async def close(self):
+        if self.alert_task:
+            self.alert_task.cancel()
+            try: await self.alert_task
+            except asyncio.CancelledError: pass
+        await api.close()
+        await super().close()
 
 bot=TempMailBot()
 

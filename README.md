@@ -39,7 +39,7 @@ On first run the script creates a Python virtual environment, installs dependenc
 - `/inbox <email>` — view and refresh the newest messages; select one to read.
 - `/read <email> <message_id>` — show message contents, detect likely verification codes, and delete the message.
 
-Domains entered in `ALLOWED_DOMAINS` are normalized, de-duplicated, and format-validated. Custom local parts are sanitized. The bot applies user cooldowns and per-address request pacing to help respect GrabMail rate limits.
+Domains entered in `ALLOWED_DOMAINS` are normalized, de-duplicated, and format-validated. Custom local parts are sanitized. The bot applies user cooldowns and per-address request pacing to help respect GrabMail rate limits. Inbox/dashboard responses are kept compact, with message cards and a small set of controls. Use **🔔 DM alerts** to opt into new-message notifications. While the bot process remains online, it checks watched mailboxes no more than once per 90 seconds globally and stops after 900 checks per UTC day, leaving headroom below the free-tier daily ceiling. Alerts are in-memory and reset when the bot restarts; they are sent only to the user who enabled them. Keep DMs open to receive them. This opt-in monitoring is the only background polling; without enabling alerts, the bot makes no automatic mailbox checks.
 
 ## Custom domain DNS
 
