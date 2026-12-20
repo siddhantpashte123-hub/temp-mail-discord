@@ -1,0 +1,105 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Bluebox Temporary Mail API",
+    "version": "1.0.0",
+    "description": "HTTP API for server-side bots and automation. Mailboxes are keyless: anyone who knows an exact address may read its messages. Do not use for sensitive mail. The web process has a shared upstream request cap and pacing; see API.md."
+  },
+  "servers": [
+    { "url": "https://mail.bluex.bond", "description": "Bluebox deployment" }
+  ],
+  "paths": {
+    "/api": {
+      "get": {
+        "summary": "API discovery information",
+        "operationId": "getApiIndex",
+        "responses": {
+          "200": {
+            "description": "API metadata and links",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          }
+        }
+      }
+    },
+    "/api/config": {
+      "get": {
+        "summary": "List configured email domains",
+        "operationId": "getConfig",
+        "responses": {
+          "200": {
+            "description": "Configured domains",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["domains"],
+                  "properties": { "domains": { "type": "array", "items": { "type": "string" } } }
+                },
+                "example": { "domains": ["bluex.bond", "grabmail.io"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mailbox": {
+      "get": {
+        "summary": "Get messages in a mailbox",
+        "operationId": "getMailbox",
+        "parameters": [
+          { "name": "address", "in": "query", "required": true, "schema": { "type": "string", "format": "email" }, "example": "hi@bluex.bond" }
+        ],
+        "responses": {
+          "200": { "description": "Upstream mailbox JSON, including messages", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true } } } },
+          "400": { "$ref": "#/components/responses/ClientError" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/UpstreamError" }
+        }
+      }
+    },
+    "/api/message/{message_id}": {
+      "parameters": [
+        { "name": "message_id", "in": "path", "required": true, "schema": { "type": "string" } },
+        { "name": "mailbox", "in": "query", "required": true, "schema": { "type": "string", "format": "email" }, "example": "hi@bluex.bond" }
+      ],
+      "get": {
+        "summary": "Read one message",
+        "operationId": "getMessage",
+        "responses": {
+          "200": { "description": "Upstream message JSON", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true } } } },
+          "400": { "$ref": "#/components/responses/ClientError" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/UpstreamError" }
+        }
+      },
+      "delete": {
+        "summary": "Delete one message",
+        "operationId": "deleteMessage",
+        "responses": {
+          "200": { "description": "Deletion result", "content": { "application/json": { "schema": { "type": "object", "additionalProperties": true }, "example": { "ok": true } } } },
+          "400": { "$ref": "#/components/responses/ClientError" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/UpstreamError" }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Check service health",
+        "operationId": "getHealth",
+        "responses": { "200": { "description": "Service is running", "content": { "application/json": { "schema": { "type": "object", "properties": { "status": { "type": "string", "example": "ok" } } } } } } }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "ClientError": { "description": "Invalid or disabled address" },
+      "NotFound": { "description": "Unknown domain, mailbox, or message" },
+      "RateLimited": { "description": "Upstream or local request limit reached" },
+      "UpstreamError": { "description": "Upstream service error or unavailable" }
+    }
+  }
+}
