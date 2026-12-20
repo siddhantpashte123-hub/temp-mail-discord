@@ -192,5 +192,6 @@
   api('/api/config').then(config => {
     const domains = Array.isArray(config.domains) ? config.domains : ['grabmail.io'];
     domainSelect.replaceChildren(...domains.map(domain => { const option = document.createElement('option'); option.value = domain; option.textContent = domain; return option; }));
+    if (domains.includes('bluex.bond')) domainSelect.value = 'bluex.bond';
   }).catch(() => status('Could not load configured domains. Refresh the page to retry.', true));
 })();
