@@ -75,6 +75,14 @@ pm2 status
 
 PM2 manages them separately as `temp-mail-discord` and `temp-mail-web`; web logs are available with `pm2 logs temp-mail-web`. The website is unauthenticated, and GrabMail mailboxes are keyless: anyone who knows the exact address can read that inbox. Do not use it for sensitive accounts, and do not expose port 1112 publicly unless you accept that risk (use a firewall/reverse-proxy/access control for a private deployment). The web backend manually checks inboxes only and caps itself at 700 API requests per UTC day with global request pacing; this is a per-web-process guard, not a shared quota with the separate Discord bot.
 
+## HTTP API for bots and automation
+
+The web app exposes a small JSON API for server-side scripts and bots. No API key is required. Discover the available routes at `https://your-domain.example/api`, read the rendered Markdown guide at `/api/docs`, or import the OpenAPI 3.1 document from `/api/openapi.json`. Replace the example host with your `PUBLIC_SITE_URL`.
+
+Core routes are `GET /api/config`, `GET /api/mailbox?address=...`, `GET /api/message/{message_id}?mailbox=...`, and `DELETE /api/message/{message_id}?mailbox=...`. See [API.md](API.md) for curl and Python examples. Browser scripts on another origin are not supported by default; server-side bots can call the HTTPS endpoints directly.
+
+The API is keyless, just like the inbox: anyone who knows the exact mailbox address can read its messages. Keep addresses private and never use them for sensitive messages. The web process also applies a shared 700-upstream-request daily cap and request pacing; avoid polling loops.
+
 ## Manual installation
 
 1. Install Python 3.10 or newer and Git.

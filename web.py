@@ -20,6 +20,8 @@ log = logging.getLogger("temp-mail-web")
 BASE_URL = "https://grabmail.io/api/v1/"
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "public"
+API_SPEC = ROOT / "openapi.json"
+API_DOCS = ROOT / "API.md"
 DOMAIN_RE = re.compile(r"^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$", re.I)
 EMAIL_RE = re.compile(r"^[a-z0-9._-]{1,64}@[a-z0-9.-]+\.[a-z]{2,63}$", re.I)
 
@@ -98,6 +100,40 @@ def validate_address(raw: str) -> str:
         raise web.HTTPBadRequest(text="That domain is not enabled here.")
     return address
 
+async def api_index(request: web.Request):
+    base=public_base(request)
+    return web.json_response({
+        "name": "Bluebox Temporary Mail API",
+        "base_url": base,
+        "docs": base + "/api/docs",
+        "openapi": base + "/api/openapi.json",
+        "endpoints": {
+            "health": "GET /health",
+            "config": "GET /api/config",
+            "mailbox": "GET /api/mailbox?address={email}",
+            "message": "GET /api/message/{message_id}?mailbox={email}",
+            "delete_message": "DELETE /api/message/{message_id}?mailbox={email}",
+        },
+        "authentication": "none; mailboxes are accessible to anyone who knows the exact address",
+    })
+
+async def openapi_spec(request: web.Request):
+    try:
+        spec=json.loads(API_SPEC.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        log.exception("Could not load OpenAPI specification")
+        raise web.HTTPServiceUnavailable(text="API specification is temporarily unavailable") from exc
+    spec["servers"]=[{"url": public_base(request), "description": "This Bluebox deployment"}]
+    return web.json_response(spec)
+
+async def api_docs(request: web.Request):
+    try:
+        content=API_DOCS.read_text(encoding="utf-8")
+    except OSError as exc:
+        log.exception("Could not load API documentation")
+        raise web.HTTPServiceUnavailable(text="API documentation is temporarily unavailable") from exc
+    return web.Response(text=content, content_type="text/markdown", charset="utf-8")
+
 async def config(request: web.Request):
     return web.json_response({"domains":get_domains()})
 
@@ -160,6 +196,9 @@ def create_app():
     app.router.add_get("/robots.txt",robots)
     app.router.add_get("/sitemap.xml",sitemap)
     app.router.add_get("/health",health)
+    app.router.add_get("/api",api_index)
+    app.router.add_get("/api/docs",api_docs)
+    app.router.add_get("/api/openapi.json",openapi_spec)
     app.router.add_get("/api/config",config)
     app.router.add_get("/api/mailbox",mailbox)
     app.router.add_get("/api/message/{message_id:.*}",message)
