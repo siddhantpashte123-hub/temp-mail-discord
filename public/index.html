@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f7faff"><meta name="color-scheme" content="light">
-  <meta name="description" content="Create a free temporary email address and check your inbox instantly. No sign-up, clean mobile-friendly interface, and messages automatically expire after five days.">
+  <meta name="description" content="Create a free temporary email address in seconds. Check verification emails in a clean inbox with no sign-up. Messages expire after five days.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="application-name" content="Bluebox Temporary Mail">
   <meta property="og:type" content="website"><meta property="og:site_name" content="Bluebox">
@@ -17,7 +17,7 @@
   <link rel="preload" as="image" href="/assets/bluebox-hero.jpg" fetchpriority="high">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css?v=3">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Bluebox Temporary Mail","url":"{{SITE_URL_JSON}}","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","description":"Create a temporary email address and check verification messages online. Messages expire after five days."}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Bluebox Temporary Mail","url":{{SITE_URL_JSON}},"applicationCategory":"UtilitiesApplication","operatingSystem":"Any","description":"Create a temporary email address and check verification messages online. Messages expire after five days."}</script>
 </head>
 <body>
   <div class="page-glow"></div>
@@ -31,15 +31,15 @@
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow"><span class="spark">✦</span> YOUR INBOX, WITHOUT THE CLUTTER</div>
-        <h1>Get in. Get your code.<br><span>Get on with it.</span></h1>
-        <p class="hero-sub">A clean, disposable inbox for the things you need to verify — and nothing you don't.</p>
+        <h1>Free temporary email,<br><span>ready in seconds.</span></h1>
+        <p class="hero-sub">Create a disposable email address and check verification messages online. No account needed; messages expire after five days.</p>
         <div class="hero-points"><span><b>✓</b> No sign-up</span><span><b>✓</b> Ready in seconds</span><span><b>✓</b> Auto-expires in 5 days</span></div>
       </div>
       <div class="hero-art"><img src="/assets/bluebox-hero.jpg" width="900" height="600" alt="A blue-and-white envelope with a verification check, representing a secure temporary inbox" fetchpriority="high" decoding="async"></div>
     </section>
 
     <section class="workspace" id="inbox">
-      <div class="work-heading"><div><div class="section-kicker">YOUR TEMPORARY INBOX</div><h2>Make a little space.</h2></div><div class="privacy-chip"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.4 3 8.2 7 10 4-1.8 7-5.6 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Private by design</div></div>
+      <div class="work-heading"><div><div class="section-kicker">YOUR TEMPORARY INBOX</div><h2>Make a little space.</h2></div><div class="privacy-chip"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.4 3 8.2 7 10 4-1.8 7-5.6 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>No account needed</div></div>
       <div class="mailbox-card">
         <div class="mailbox-head"><div class="mailbox-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11Z" stroke="currentColor" stroke-width="1.7"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="mailbox-label"><strong>Disposable address</strong><span>Use it anywhere. Keep your real inbox yours.</span></div><div class="expiration"><span class="pulse"></span> 5-day inbox</div></div>
         <div class="address-row"><div class="address-wrap"><label class="sr-only" for="address">Email address</label><input id="address" type="text" autocomplete="off" spellcheck="false" placeholder="Your temporary email will appear here" readonly><button id="copyBtn" class="copy-btn" title="Copy address" aria-label="Copy email address"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.7"/></svg><span>Copy</span></button></div><button id="generateBtn" class="btn btn-primary"><span class="btn-icon">✦</span> New address</button></div>
@@ -53,6 +53,21 @@
       </div>
     </section>
 
+    <section class="seo-guide" aria-labelledby="guide-title">
+      <div class="guide-intro"><div class="section-kicker">A SIMPLE WAY TO CHECK MAIL</div><h2 id="guide-title">How to use a free temporary email</h2><p>Bluebox gives you a disposable email address for sign-ups and verification messages. Create a random address or choose a custom prefix, copy it into the website you are signing up for, then return here and check the inbox.</p></div>
+      <div class="step-grid">
+        <article class="step-card"><span>01</span><h3>Create an address</h3><p>Generate a random email or choose a memorable prefix and an available domain.</p></article>
+        <article class="step-card"><span>02</span><h3>Use it for verification</h3><p>Paste the address into a sign-up form and request its verification email.</p></article>
+        <article class="step-card"><span>03</span><h3>Check your inbox</h3><p>Refresh this page to view messages. They are automatically removed after five days.</p></article>
+      </div>
+      <div class="faq-area"><div class="section-kicker">GOOD TO KNOW</div><h2>Temporary email FAQs</h2><div class="faq-grid">
+        <details class="faq-item"><summary>Is Bluebox free to use?</summary><p>Yes. You can create and check temporary addresses without creating a Bluebox account. Service availability and upstream rate limits may apply.</p></details>
+        <details class="faq-item"><summary>How long do messages stay in the inbox?</summary><p>Messages are expected to expire after five days. Use the inbox only for short-lived, non-sensitive verification.</p></details>
+        <details class="faq-item"><summary>Are these addresses private?</summary><p>No. The mailbox service is keyless. Anyone who knows the exact address may be able to read messages sent to it.</p></details>
+        <details class="faq-item"><summary>Should I use it for banking or password recovery?</summary><p>No. Do not use a temporary inbox for banking, sensitive accounts, password resets, or confidential communication.</p></details>
+      </div></div>
+    </section>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is Bluebox free to use?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can create and check temporary addresses without creating a Bluebox account. Service availability and upstream rate limits may apply."}},{"@type":"Question","name":"How long do messages stay in the inbox?","acceptedAnswer":{"@type":"Answer","text":"Messages are expected to expire after five days. Use the inbox only for short-lived, non-sensitive verification."}},{"@type":"Question","name":"Are these addresses private?","acceptedAnswer":{"@type":"Answer","text":"No. The mailbox service is keyless. Anyone who knows the exact address may be able to read messages sent to it."}},{"@type":"Question","name":"Should I use it for banking or password recovery?","acceptedAnswer":{"@type":"Answer","text":"No. Do not use a temporary inbox for banking, sensitive accounts, password resets, or confidential communication."}}]}</script>
     <section id="privacy" class="privacy-note"><div class="note-icon">i</div><div><strong>A quick privacy note</strong><p>These keyless mailboxes are accessible to anyone who knows the exact address. Avoid using them for passwords, banking, or sensitive accounts.</p></div><a href="https://grabmail.io" target="_blank" rel="noreferrer">About GrabMail <span>↗</span></a></section>
     <footer class="footer"><a class="brand brand-small" href="/"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" stroke="currentColor" stroke-width="1.8"/><path d="m4.5 7 7.5 6 7.5-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>bluebox<span class="brand-dot">.</span></span></a><span>Simple, temporary email. Powered by GrabMail.</span><span>© 2026 Bluebox</span></footer>
   </main>
