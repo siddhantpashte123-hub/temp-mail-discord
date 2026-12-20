@@ -39,6 +39,19 @@ def load_domains() -> list[str]:
     return result or ["grabmail.io"]
 
 DOMAINS = load_domains()
+BRAND_NAME = "BLUEBOX  •  TEMP MAIL"
+BRAND_URL = "https://mail.bluex.bond/"
+BRAND_IMAGE_URL = "https://mail.bluex.bond/assets/bluebox-hero.jpg"
+BRAND_COLOR = 0x2878F0
+
+
+def brand_embed(title: str, description: str | None = None, *, color: int = BRAND_COLOR) -> discord.Embed:
+    """Build a consistently branded embed for the Bluebox Discord bot."""
+    embed = discord.Embed(title=title, description=description, color=color)
+    embed.set_author(name=BRAND_NAME, url=BRAND_URL)
+    embed.set_footer(text="Keyless inbox · Anyone with the address can read it · Expires after 5 days")
+    return embed
+
 
 class GrabMailError(Exception): pass
 class InvalidAddressError(GrabMailError): pass
@@ -166,8 +179,9 @@ class AlertManager:
             for mail in arrived[:5]:
                 try:
                     user = client.get_user(owner_id) or await client.fetch_user(owner_id)
-                    embed = discord.Embed(title="📩 New mail", description=f"**{str(mail.get('subject') or '(no subject)')[:180]}**\nFrom: {str(mail.get('from') or 'Unknown')[:180]}\nTo: `{address}`", color=0x5865F2)
-                    embed.set_footer(text="Private mail alert · Messages expire after 5 days")
+                    embed = brand_embed("New message received", f"**{str(mail.get('subject') or '(no subject)')[:180]}**")
+                    embed.add_field(name="FROM", value=str(mail.get("from") or "Unknown")[:1024], inline=True)
+                    embed.add_field(name="INBOX", value=f"`{address}`", inline=True)
                     await user.send(embed=embed)
                 except (discord.Forbidden, discord.HTTPException):
                     log.info("Could not DM user %s; disabling alert", owner_id)
@@ -221,27 +235,27 @@ def message_text(m): return f"{m.get('subject') or '(no subject)'}\nFrom: {m.get
 def inbox_embed(address, data):
     msgs=data.get("messages") or []
     count=data.get("count",len(msgs))
-    e=discord.Embed(
-        title="✉️  Your Inbox",
-        description=f"**Mailbox**\n```\n{address}\n```\n**{count}** message{'s' if count != 1 else ''} found · select a message below to open it.",
-        color=0x5865F2 if msgs else 0x2B2D31,
-        timestamp=datetime.now(timezone.utc),
+    e=brand_embed(
+        "Your inbox",
+        f"**Address**\n```{address}```\n**{count}** message{'s' if count != 1 else ''} · choose a message below to read.",
+        color=BRAND_COLOR if msgs else 0x586174,
     )
+    e.timestamp=datetime.now(timezone.utc)
     if not msgs:
-        e.add_field(name="It's quiet in here",value="No mail has arrived yet. Use **Refresh** in a moment to check again.",inline=False)
+        e.add_field(name="ALL QUIET",value="No messages yet. Check again in a little while.",inline=False)
         if data.get("alias"):
-            e.add_field(name="Privacy alias",value=f"`{str(data['alias'])[:200]}`",inline=False)
+            e.add_field(name="DELIVERY ALIAS",value=f"`{str(data['alias'])[:200]}`",inline=False)
     else:
-        for index,m in enumerate(msgs[:5],1):
+        for m in msgs[:5]:
             try: ts=int(datetime.fromisoformat(str(m.get("date","")).replace("Z","+00:00")).timestamp())
             except Exception: ts=0
             sender=str(m.get("from") or "Unknown")[:140]
             subject=str(m.get("subject") or "(no subject)")[:180]
-            badge="🔵 **NEW**" if not m.get("seen",False) else "✉️ **MAIL**"
+            badge="🟦 NEW" if not m.get("seen",False) else "✉️ MESSAGE"
             date=f"<t:{ts}:R>" if ts else "Date unavailable"
             attachments=len(m.get("attachments") or [])
-            e.add_field(name=f"{badge}  {subject}",value=f"👤 {sender}\n🕒 {date}　·　📎 {attachments}　·　`{str(m.get('id',''))[:54]}`",inline=False)
-    e.set_footer(text="GRABMAIL  ·  Messages auto-delete after 5 days",icon_url="https://grabmail.io/favicon.ico")
+            e.add_field(name=f"{badge}  ·  {subject}",value=f"**From** {sender}\n**Received** {date}  ·  **Attachments** {attachments}\n`ID {str(m.get('id',''))[:54]}`",inline=False)
+    e.set_thumbnail(url=BRAND_IMAGE_URL)
     return e
 
 def otp_codes(subject, body):
@@ -261,12 +275,18 @@ def message_embed(data):
     subject=str(data.get("subject") or "(no subject)")[:256]
     body=str(data.get("text") or "")
     if not body.strip(): body=html_to_text(str(data.get("html") or ""))
-    e=discord.Embed(title=subject,color=0x5865F2)
-    e.add_field(name="From",value=str(data.get("from") or "Unknown")[:1024],inline=True)
-    e.add_field(name="To",value=str(data.get("to") or "Unknown")[:1024],inline=True)
+    e=brand_embed(subject)
+    e.add_field(name="FROM",value=str(data.get("from") or "Unknown")[:1024],inline=True)
+    e.add_field(name="TO",value=str(data.get("to") or "Unknown")[:1024],inline=True)
     codes=otp_codes(subject,body)
-    prefix=("🔑 OTP / Verification Code: "+", ".join(f"`{c}`" for c in codes)+"\n\n") if codes else ""
-    e.description=(prefix+(body.strip() or "*(No text content)*"))[:3900]
+    if codes:
+        e.add_field(name="VERIFICATION CODE",value="  ·  ".join(f"`{c}`" for c in codes),inline=False)
+    clean_body=body.strip() or "*(No text content)*"
+    e.description=clean_body[:3900]
+    raw_date=data.get("date") or data.get("received_at")
+    if raw_date:
+        try: e.timestamp=datetime.fromisoformat(str(raw_date).replace("Z","+00:00"))
+        except (TypeError, ValueError): pass
     for att in (data.get("attachments") or [])[:10]:
         if isinstance(att,str): att={"url":att}
         aid=str(att.get("id", "")); link=att.get("url") or att.get("download_url") or att.get("href")
@@ -275,8 +295,8 @@ def message_embed(data):
         if link:
             size=att.get("size"); mime=att.get("content_type") or att.get("mime_type")
             detail=" · ".join(x for x in ([f"{int(size)/1024:.1f} KB" if str(size).isdigit() else "",str(mime) if mime else ""]) if x)
-            e.add_field(name="📎 Attachment",value=f"[{str(att.get('filename') or att.get('name') or 'Download')[:150]}]({link})"+(f" · {detail}" if detail else ""),inline=False)
-    e.set_footer(text="GrabMail · Messages auto-delete after 5 days")
+            e.add_field(name="ATTACHMENT",value=f"[{str(att.get('filename') or att.get('name') or 'Download')[:150]}]({link})"+(f" · {detail}" if detail else ""),inline=False)
+    e.set_thumbnail(url=BRAND_IMAGE_URL)
     return e
 
 api=MailAPI(); cooldown=UserCooldown()
@@ -376,10 +396,10 @@ class ReadView(SafeView):
         try:
             await api.delete(self.address,self.mid)
             button.disabled=True
-            await interaction.edit_original_response(embed=discord.Embed(title="Message deleted",description="This message has been deleted.",color=0xED4245),view=self)
+            await interaction.edit_original_response(embed=brand_embed("Message deleted", "The message was removed from this inbox.", color=0x2EAD72),view=self)
         except NotFoundError:
             button.disabled=True
-            await interaction.edit_original_response(embed=discord.Embed(title="Message unavailable",description="It was already deleted or expired.",color=0xED4245),view=self)
+            await interaction.edit_original_response(embed=brand_embed("Message unavailable", "It may have already been deleted or expired.", color=0xD9534F),view=self)
         except GrabMailError as ex: await api_error(interaction,ex)
 
 class CustomEmailModal(discord.ui.Modal,title="Custom / Switch mailbox"):
@@ -418,12 +438,15 @@ class ReadMessageModal(discord.ui.Modal,title="Read message by ID"):
 def dashboard_embed(address, data=None):
     data=data or {}
     count=data.get("count",len(data.get("messages") or []))
-    embed=discord.Embed(
-        title="📮 Temporary mailbox",
-        description=f"```\n{address}\n```\n**{count}** message{'s' if count != 1 else ''} · `{address.rsplit('@',1)[1]}`",
-        color=0x5865F2,
+    embed=brand_embed(
+        "Temporary inbox",
+        "Your disposable address is ready. Use it for a short-lived signup, then check for incoming mail.",
     )
-    embed.set_footer(text="Auto-deletes after 5 days · Select a message below to read")
+    embed.add_field(name="YOUR ADDRESS",value=f"```{address}```",inline=False)
+    embed.add_field(name="DOMAIN",value=f"`{address.rsplit('@',1)[1]}`",inline=True)
+    embed.add_field(name="MESSAGES",value=f"`{count}`",inline=True)
+    embed.add_field(name="RETENTION",value="Up to 5 days",inline=True)
+    embed.set_thumbnail(url=BRAND_IMAGE_URL)
     return embed
 
 class DashboardView(SafeView):
@@ -471,8 +494,14 @@ class NewMailView(SafeView):
         await interaction.edit_original_response(embed=new_embed(self.address,"Random"),view=self)
 
 def new_embed(address,kind):
-    e=discord.Embed(title="📮 Temporary Email",description=f"```\n{address}\n```",color=0x5865F2)
-    e.add_field(name="Type",value=kind,inline=True);e.add_field(name="Domain",value=address.rsplit("@",1)[1],inline=True);e.set_footer(text="Messages auto-delete after 5 days.")
+    e=brand_embed(
+        "Your temporary inbox is ready",
+        "Use this address for a short-lived signup. Check your inbox for incoming messages.",
+    )
+    e.add_field(name="EMAIL ADDRESS",value=f"```{address}```",inline=False)
+    e.add_field(name="TYPE",value=kind,inline=True)
+    e.add_field(name="DOMAIN",value=f"`{address.rsplit('@',1)[1]}`",inline=True)
+    e.set_image(url=BRAND_IMAGE_URL)
     return e
 
 def domain_param():return app_commands.Choice
